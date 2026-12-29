@@ -42,6 +42,34 @@ The Brews page at `/brews/` automatically lists these posts in reverse chronolog
 The main landing page excludes posts tagged `beer`.
 Individual post URLs and the site-wide RSS feed continue to include brewing posts.
 
+### Importing Brewer's Friend sessions
+
+The versioned source for imported sessions is `_data/brew_sessions.json`.
+Each site build generates one beer post per session in the staging tree.
+The generated posts use the recipe attached to the session, the original notes and dated comments, and the fermentation log.
+Brew session notes omit the Brewer's Friend editor introduction, empty ingredient placeholders and lists that duplicate the recipe.
+Ingredient lists that differ from the recipe are retained alongside any custom notes.
+Brew-session IDs keep split batches separate and let a later import refresh the same records.
+
+To capture a fresh archive, use the optional browser script with Playwright.
+Keep the raw archive and the browser tooling outside the repository.
+
+```sh
+brew_capture_tools="$(mktemp -d)"
+npm install --prefix "$brew_capture_tools" playwright
+"$brew_capture_tools/node_modules/.bin/playwright" install chromium
+NODE_PATH="$brew_capture_tools/node_modules" \
+  node scripts/brewers-friend/capture.mjs "$brew_capture_tools/brew-sessions.json"
+node scripts/brewers-friend/import.mjs "$brew_capture_tools/brew-sessions.json"
+nix develop -c bin/serve-site
+```
+
+Sign in to Brewer's Friend in the Chromium window opened by the capture script and open **My Brew Sessions**.
+The capture expects the account's day/month/year date display.
+It reads the Brew Log, Recipe View, Notes and every page of Fermentation readings for each listed session.
+The importer merges by session ID and rejects incomplete archives.
+Review the updated posts at `http://localhost:4000/brews/` before publishing.
+
 ## Recipe pages
 
 Add one Schema.org `Recipe` JSON file with the documented `flow` extension under
